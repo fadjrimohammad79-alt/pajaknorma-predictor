@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NPPN Tax Predictor — Prediksi Kurang Bayar PPh</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --gold:#f0b429;--red:#fc5c7d;--green:#2ecc71;--blue:#4facfe;--amber:#f59e0b;
+    --bg:#0d1b2a;--surf:#162032;--surf2:#1e2d42;--bdr:#253a54;--text:#e2e8f0;--dim:#6b8aaa;
+  }
+  body{
+    min-height:100vh;
+    background:linear-gradient(160deg,#0d1b2a 0%,#162032 60%,#0d1b2a 100%);
+    font-family:'DM Mono','Fira Code',monospace;
+    color:var(--text);font-size:13px;
+  }
+  input,select{
+    background:var(--surf2);color:var(--text);border:1px solid var(--bdr);
+    border-radius:6px;padding:8px 12px;font-family:inherit;font-size:13px;
+    width:100%;outline:none;transition:border-color .2s;
+  }
+  input:focus,select:focus{border-color:var(--gold)}
+  select option{background:#162032}
+  .card{background:var(--surf);border:1px solid var(--bdr);border-radius:12px;padding:18px;margin-bottom:14px}
+  .label{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);display:block;margin-bottom:5px}
+  .stitle{font-family:'Syne',sans-serif;font-weight:800;font-size:12px;color:var(--gold);
+    letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px}
+  .tabs{display:flex;border-bottom:1px solid var(--bdr);margin-bottom:18px}
+  .tab{background:transparent;border:none;border-bottom:2px solid transparent;cursor:pointer;
+    padding:9px 16px;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;
+    letter-spacing:.06em;text-transform:uppercase;color:var(--dim);transition:all .2s}
+  .tab.on{color:var(--gold);border-bottom-color:var(--gold)}
+  .tab:hover:not(.on){color:var(--text)}
+  .btn-primary{background:linear-gradient(135deg,#f0b429,#e07b20);color:#0d1b2a;border:none;
+    padding:13px 0;border-radius:8px;width:100%;font-family:'Syne',sans-serif;font-weight:800;
+    font-size:13px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;margin-top:6px}
+  .btn-primary:hover{opacity:.9}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:3px;
+    font-size:10px;font-weight:700;letter-spacing:.04em}
+  table{border-collapse:collapse;width:100%}
+  th{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);
+    padding:7px 9px;text-align:right;border-bottom:1px solid var(--bdr);white-space:nowrap}
+  th:first-child{text-align:left}
+  td{padding:8px 9px;font-size:12px;text-align:right;border-bottom:1px solid rgba(37,58,84,.5)}
+  td:first-child{text-align:left}
+  tr:hover td{background:rgba(240,180,41,.04)}
+  .wrap{max-width:980px;margin:0 auto;padding:20px 16px 60px}
+  .header{display:flex;gap:12px;align-items:center;margin-bottom:20px}
+  .icon{width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,#f0b429,#e07b20);
+    display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+  .pane{display:none}.pane.on{display:block}
+  .stat-box{background:var(--surf);border:1px solid var(--bdr);border-radius:10px;padding:14px;text-align:center}
+  .stat-val{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;line-height:1.1}
+  .month-card{background:var(--surf);border:1px solid var(--bdr);border-radius:10px;
+    padding:12px;position:relative;overflow:hidden}
+  .now-badge{position:absolute;top:0;right:0;background:var(--gold);color:#0d1b2a;
+    font-size:8px;font-weight:800;padding:2px 6px;letter-spacing:.05em}
+  .step-row{display:flex;justify-content:space-between;align-items:flex-start;
+    padding:10px 0;border-bottom:1px solid rgba(37,58,84,.5)}
+  .step-no{width:21px;height:21px;border-radius:50%;background:var(--surf2);
+    border:1px solid var(--bdr);display:flex;align-items:center;justify-content:center;
+    font-size:10px;font-weight:700;flex-shrink:0;margin-top:2px;color:var(--dim)}
+  .disclaimer{padding:12px 16px;border-radius:8px;font-size:11px;color:var(--dim);
+    line-height:1.7;background:rgba(107,138,170,.05);border:1px solid rgba(37,58,84,.8)}
+  .tip-row{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid rgba(37,58,84,.3);line-height:1.5}
+  @media(max-width:640px){
+    .g2{grid-template-columns:1fr!important}
+    .g4{grid-template-columns:1fr 1fr!important}
+    .tab{padding:7px 10px;font-size:11px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="icon">⚖</div>
+    <div>
+      <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:800">NPPN Tax Predictor</div>
+      <div style="font-size:10px;color:var(--dim);letter-spacing:.1em">PREDIKSI KURANG BAYAR PPh — SISTEM NORMA (PER-17/PJ/2015)</div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab on" onclick="showTab('setup',this)">⚙ Setup</button>
+    <button class="tab" onclick="showTab('omzet',this)">📊 Omzet</button>
+    <button class="tab" onclick="showTab('proyeksi',this)">📈 Proyeksi</button>
+    <button class="tab" onclick="showTab('ringkasan',this)">💡 Ringkasan</button>
+  </div>
+
+  <!-- ═══════════════════ SETUP ═══════════════════ -->
+  <div id="pane-setup" class="pane on">
+
+    <div class="card">
+      <div class="stitle">Profesi / KLU</div>
+      <div class="g2">
+        <div>
+          <label class="label">Pilih Profesi / KLU</label>
+          <select id="sel-profesi" onchange="onProfesiChange()">
+            <option value="0">Dokter Umum (KLU 86201)</option>
+            <option value="1">Dokter Spesialis (KLU 86202)</option>
+            <option value="2">Dokter Gigi (KLU 86211) ⚠</option>
+            <option value="3">Kantor Akuntan / Jasa Akuntansi (KLU 69200)</option>
+            <option value="4">Konsultan Pajak / Manajemen (KLU 70200) ⚠</option>
+            <option value="5">Jasa Arsitektur (KLU 71101)</option>
+            <option value="6">Jasa Hukum / Notaris / Pengacara (KLU 69100) ⚠</option>
+            <option value="7">Jasa Fotografi (KLU 74201)</option>
+            <option value="8">Jasa Desain / Grafis (KLU 74100) ⚠</option>
+            <option value="9">Custom — Isi Tarif Manual</option>
+          </select>
+        </div>
+        <div>
+          <label class="label">Wilayah Domisili</label>
+          <select id="sel-wilayah" onchange="updateNppnDisplay()">
+            <option value="0">10 Ibukota Provinsi (Jkt, Sby, Mdn, Bdg, Smg, Bali, dll)</option>
+            <option value="1">Ibukota Provinsi Lainnya</option>
+            <option value="2">Daerah / Kabupaten Lainnya</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="custom-row" style="display:none;margin-top:14px" class="g2">
+        <div>
+          <label class="label">Tarif NPPN (%) sesuai KLU Anda</label>
+          <input type="number" id="custom-pct" min="1" max="100" value="30" onchange="updateNppnDisplay()">
+        </div>
+        <div>
+          <label class="label">Keterangan KLU (opsional)</label>
+          <input type="text" id="custom-note" placeholder="mis. KLU 47111 – Warung makan (25%)">
+        </div>
+      </div>
+
+      <div id="nppn-status-box" style="margin-top:14px;padding:12px 14px;border-radius:8px;
+        border:1px solid rgba(46,204,113,.3);background:rgba(46,204,113,.07)">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+          <div style="flex:1">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;flex-wrap:wrap">
+              <span id="verified-badge" class="badge" style="background:rgba(46,204,113,.2);color:var(--green)">✓ TERVERIFIKASI</span>
+              <span id="klu-label" style="font-size:11px;color:var(--dim)">KLU 86201</span>
+            </div>
+            <div id="sumber-text" style="font-size:11px;color:var(--dim);line-height:1.6">
+              📎 pajak.go.id (DJP resmi) — PER-17/PJ/2015 Lamp. I
+            </div>
+            <div id="note-text" style="font-size:11px;color:var(--amber);margin-top:4px;line-height:1.5;display:none"></div>
+          </div>
+          <div style="text-align:right;flex-shrink:0">
+            <div style="font-size:10px;color:var(--dim);letter-spacing:.08em;margin-bottom:2px">TARIF NPPN</div>
+            <div id="nppn-display" style="font-family:'Syne',sans-serif;font-weight:800;font-size:34px;color:var(--gold);line-height:1">50%</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:10px;font-size:11px;color:var(--dim);line-height:1.6">
+        <strong style="color:var(--text)">10 Ibukota Provinsi:</strong>
+        Jakarta, Surabaya, Medan, Palembang, Bandung, Semarang, Denpasar, Manado, Makassar, Pontianak
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="stitle">Status PTKP</div>
+      <select id="sel-ptkp">
+        <option value="54000000">TK/0 – Tidak kawin, tanpa tanggungan</option>
+        <option value="58500000">TK/1 – Tidak kawin, 1 tanggungan</option>
+        <option value="63000000">TK/2 – Tidak kawin, 2 tanggungan</option>
+        <option value="67500000">TK/3 – Tidak kawin, 3 tanggungan</option>
+        <option value="58500000">K/0 – Kawin, tanpa tanggungan</option>
+        <option value="63000000">K/1 – Kawin, 1 tanggungan</option>
+        <option value="67500000">K/2 – Kawin, 2 tanggungan</option>
+        <option value="72000000">K/3 – Kawin, 3 tanggungan</option>
+        <option value="112500000">K/I/0 – Kawin, penghasilan istri digabung, 0 tang.</option>
+        <option value="117000000">K/I/1 – Kawin, penghasilan istri digabung, 1 tang.</option>
+        <option value="121500000">K/I/2 – Kawin, penghasilan istri digabung, 2 tang.</option>
+        <option value="126000000">K/I/3 – Kawin, penghasilan istri digabung, 3 tang.</option>
+      </select>
+      <div style="margin-top:10px;display:flex;justify-content:space-between;font-size:12px">
+        <span style="color:var(--dim)">Nilai PTKP:</span>
+        <span id="ptkp-display" style="color:var(--blue);font-weight:600">Rp 54.000.000</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="stitle">Penghasilan & Kredit Pajak Lainnya (Opsional)</div>
+      <div class="g2">
+        <div>
+          <label class="label">Penghasilan lain setahun (Rp)</label>
+          <input type="number" id="input-lain" min="0" step="1000000" value="0" placeholder="bunga, sewa, honorarium...">
+        </div>
+        <div>
+          <label class="label">PPh dipotong / angsuran PPh 25 setahun (Rp)</label>
+          <input type="number" id="input-kredit" min="0" step="100000" value="0" placeholder="PPh 21 dari RS, PPh 25, dll...">
+        </div>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      <strong style="color:var(--text)">Disclaimer:</strong> Tarif bertanda
+      <span style="color:var(--amber)">⚠</span> belum diverifikasi langsung dari Lampiran I PER-17/PJ/2015.
+      Konfirmasi KLU dan tarif via Coretax DJP atau AR KPP Anda.
+    </div>
+
+    <button class="btn-primary" onclick="showTab('omzet',null);document.querySelector('.tab:nth-child(2)').classList.add('on')">
+      Lanjut → Input Omzet per Bulan
+    </button>
+  </div>
+
+  <!-- ═══════════════════ OMZET ═══════════════════ -->
+  <div id="pane-omzet" class="pane">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+      <div style="font-size:12px;color:var(--dim)">Input omzet per bulan. Bulan kosong diproyeksikan dari rata-rata bulan yang diisi.</div>
+      <div style="display:flex;gap:8px">
+        <input type="text" id="fill-val" style="width:160px" placeholder="Omzet rata-rata/bulan">
+        <button onclick="fillAll()" style="background:var(--surf2);border:1px solid var(--bdr);color:var(--text);
+          padding:8px 14px;border-radius:6px;cursor:pointer;font-family:inherit;font-size:12px;white-space:nowrap">
+          Isi Semua
+        </button>
+      </div>
+    </div>
+
+    <div class="g4" id="month-grid"></div>
+
+    <div class="card" id="omzet-summary" style="margin-top:14px;border-color:rgba(240,180,41,.2);background:rgba(240,180,41,.04);display:none">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;text-align:center">
+        <div>
+          <div class="label">Kumulatif Omzet</div>
+          <div id="sum-omzet" class="stat-val" style="color:var(--blue)">–</div>
+        </div>
+        <div>
+          <div class="label">Est. Kurang Bayar</div>
+          <div id="sum-kurang" class="stat-val" style="color:var(--red)">–</div>
+        </div>
+        <div>
+          <div class="label">Tabung per Bulan</div>
+          <div id="sum-tabung" class="stat-val" style="color:var(--gold)">–</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="calculate();showTab('proyeksi',null);document.querySelector('.tab:nth-child(3)').classList.add('on')">
+      Hitung & Lihat Proyeksi →
+    </button>
+  </div>
+
+  <!-- ═══════════════════ PROYEKSI ═══════════════════ -->
+  <div id="pane-proyeksi" class="pane">
+    <div id="proj-banner" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+      padding:9px 13px;border-radius:8px;font-size:12px;margin-bottom:14px;
+      background:rgba(79,172,254,.06);border:1px solid rgba(79,172,254,.2)">
+    </div>
+
+    <div class="g2" id="proj-cards" style="margin-bottom:14px"></div>
+
+    <div class="card" style="overflow-x:auto">
+      <table id="proj-table">
+        <thead>
+          <tr>
+            <th>Bulan</th>
+            <th>Omzet</th>
+            <th>Kum. Omzet</th>
+            <th>Proj. PKP</th>
+            <th>Proj. PPh</th>
+            <th style="color:var(--red)">Est. Kurang Bayar</th>
+            <th style="color:var(--gold)">Tabung/Bln</th>
+          </tr>
+        </thead>
+        <tbody id="proj-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ RINGKASAN ═══════════════════ -->
+  <div id="pane-ringkasan" class="pane">
+    <div class="card">
+      <div class="stitle">Alur Perhitungan PPh — Sistem Norma (PER-17/PJ/2015)</div>
+      <div id="alur-rows"></div>
+      <div id="hasil-akhir" style="margin-top:16px;padding:16px 18px;border-radius:10px"></div>
+    </div>
+
+    <div class="card">
+      <div class="stitle">Tarif Progresif PPh Pasal 17 (UU HPP 2021)</div>
+      <div style="font-size:12px">
+        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(37,58,84,.4)">
+          <span style="color:var(--dim)">s.d. Rp 60 juta</span><span style="color:#2ecc71;font-weight:700">5%</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(37,58,84,.4)">
+          <span style="color:var(--dim)">Rp 60 juta – Rp 250 juta</span><span style="color:#f0b429;font-weight:700">15%</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(37,58,84,.4)">
+          <span style="color:var(--dim)">Rp 250 juta – Rp 500 juta</span><span style="color:#e07b20;font-weight:700">25%</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(37,58,84,.4)">
+          <span style="color:var(--dim)">Rp 500 juta – Rp 5 miliar</span><span style="color:#fc5c7d;font-weight:700">30%</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:7px 0">
+          <span style="color:var(--dim)">Di atas Rp 5 miliar</span><span style="color:#e83e6c;font-weight:700">35%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="rekomen-card" style="display:none;border-color:rgba(240,180,41,.2);background:rgba(240,180,41,.04)">
+      <div class="stitle">💡 Rekomendasi Perencanaan Pajak</div>
+      <div id="rekomen-rows"></div>
+    </div>
+
+    <div class="disclaimer">
+      <strong style="color:var(--text)">Disclaimer:</strong> Hasil perhitungan bersifat proyeksi estimasi.
+      Tarif bertanda <span style="color:var(--amber)">⚠ ESTIMASI</span> belum diverifikasi dari Lampiran I PER-17/PJ/2015.
+      Angka PPh terutang sesungguhnya ditentukan di SPT Tahunan.
+      Konsultasikan ke AR/konsultan pajak Anda.
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── DATA NPPN ──────────────────────────────────────────────
+const PROFESI = [
+  { klu:"86201", r:[50,50,50], verified:true,
+    sumber:"pajak.go.id (DJP resmi) — PER-17/PJ/2015 Lamp. I", note:"" },
+  { klu:"86202", r:[50,50,50], verified:true,
+    sumber:"pajak.go.id (DJP resmi) — PER-17/PJ/2015 Lamp. I", note:"" },
+  { klu:"86211", r:[50,50,50], verified:false,
+    sumber:"Termasuk kelompok jasa dokter KLU 862xx — PER-17/PJ/2015",
+    note:"Asumsi sama KLU 86201/86202. Verifikasi ke Lampiran I PER-17/PJ/2015." },
+  { klu:"69200", r:[50,50,50], verified:true,
+    sumber:"Lampiran IV PER-17/PJ/2015 — contoh resmi Nona Aurelia, Jakarta", note:"" },
+  { klu:"70200", r:[50,50,50], verified:false,
+    sumber:"Termasuk kelompok jasa konsultansi — PER-17/PJ/2015",
+    note:"Asumsi serumpun KLU 69200. Verifikasi ke Lampiran I PER-17/PJ/2015." },
+  { klu:"71101", r:[50,50,50], verified:true,
+    sumber:"pph.gosriconsulting.com — contoh Budi, arsitek Bandung (50%)", note:"" },
+  { klu:"69100", r:[50,50,50], verified:false,
+    sumber:"Termasuk kelompok tenaga ahli — PER-17/PJ/2015",
+    note:"Verifikasi ke Lampiran I PER-17/PJ/2015 sesuai KLU Anda." },
+  { klu:"74201", r:[50,50,50], verified:true,
+    sumber:"ortax.org — contoh resmi Aris, fotografer Jakarta (10 ibukota = 50%)", note:"" },
+  { klu:"74100", r:[50,50,50], verified:false,
+    sumber:"Termasuk kelompok jasa kreatif — PER-17/PJ/2015",
+    note:"Asumsi serumpun KLU 74201. Verifikasi ke Lampiran I PER-17/PJ/2015." },
+  { klu:"CUSTOM", r:[30,30,30], verified:false,
+    sumber:"Input manual — masukkan tarif sesuai Lampiran I PER-17/PJ/2015", note:"", isCustom:true },
+];
+
+const MONTH_NAMES = ["Januari","Februari","Maret","April","Mei","Juni",
+  "Juli","Agustus","September","Oktober","November","Desember"];
+const currentMonth = new Date().getMonth();
+
+// ─── STATE ──────────────────────────────────────────────────
+let monthlyOmzet = Array(12).fill(0);
+let calcResults = [];
+
+// ─── HELPERS ────────────────────────────────────────────────
+function fmt(n){ return n==null?"–":"Rp "+Math.round(n).toLocaleString("id-ID") }
+function parseNum(s){ return parseFloat(String(s).replace(/\./g,"").replace(",","."))||0 }
+
+function calcPPh(pkp){
+  if(pkp<=0) return 0;
+  const b=[[60e6,.05],[190e6,.15],[250e6,.25],[4500e6,.30],[Infinity,.35]];
+  let tax=0,rem=pkp;
+  for(const [lim,rate] of b){
+    if(rem<=0) break;
+    const p=Math.min(rem,lim); tax+=p*rate; rem-=p;
+  }
+  return tax;
+}
+
+function getNppnPct(){
+  const pi = +document.getElementById("sel-profesi").value;
+  if(PROFESI[pi].isCustom) return parseFloat(document.getElementById("custom-pct").value)||30;
+  const wi = +document.getElementById("sel-wilayah").value;
+  return PROFESI[pi].r[wi];
+}
+
+function getPtkp(){ return parseFloat(document.getElementById("sel-ptkp").value)||54e6 }
+function getLain(){ return parseNum(document.getElementById("input-lain").value) }
+function getKredit(){ return parseNum(document.getElementById("input-kredit").value) }
+function getProfesiData(){ return PROFESI[+document.getElementById("sel-profesi").value] }
+
+// ─── TAB SWITCH ─────────────────────────────────────────────
+function showTab(name, btn){
+  document.querySelectorAll(".pane").forEach(p=>p.classList.remove("on"));
+  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("on"));
+  document.getElementById("pane-"+name).classList.add("on");
+  if(btn) btn.classList.add("on");
+  if(name==="proyeksi"||name==="ringkasan") calculate();
+}
+
+// ─── PROFESI CHANGE ─────────────────────────────────────────
+function onProfesiChange(){
+  const pi = +document.getElementById("sel-profesi").value;
+  const p = PROFESI[pi];
+  document.getElementById("custom-row").style.display = p.isCustom?"grid":"none";
+  document.getElementById("sel-wilayah").disabled = !!p.isCustom;
+  updateNppnDisplay();
+}
+
+function updateNppnDisplay(){
+  const p = getProfesiData();
+  const pct = getNppnPct();
+  document.getElementById("nppn-display").textContent = pct+"%";
+  document.getElementById("klu-label").textContent = "KLU "+p.klu;
+  document.getElementById("sumber-text").textContent = "📎 "+p.sumber;
+  const noteEl = document.getElementById("note-text");
+  if(p.note){ noteEl.textContent="⚠ "+p.note; noteEl.style.display="block"; }
+  else noteEl.style.display="none";
+  const badge = document.getElementById("verified-badge");
+  const box = document.getElementById("nppn-status-box");
+  if(p.verified){
+    badge.textContent="✓ TERVERIFIKASI";
+    badge.style.background="rgba(46,204,113,.2)"; badge.style.color="var(--green)";
+    box.style.border="1px solid rgba(46,204,113,.3)"; box.style.background="rgba(46,204,113,.07)";
+  } else {
+    badge.textContent="⚠ ESTIMASI";
+    badge.style.background="rgba(245,158,11,.2)"; badge.style.color="var(--amber)";
+    box.style.border="1px solid rgba(245,158,11,.3)"; box.style.background="rgba(245,158,11,.07)";
+  }
+  // PTKP display
+  const ptkp = getPtkp();
+  document.getElementById("ptkp-display").textContent = fmt(ptkp);
+}
+
+// ─── BUILD MONTH GRID ────────────────────────────────────────
+function buildMonthGrid(){
+  const grid = document.getElementById("month-grid");
+  grid.innerHTML="";
+  MONTH_NAMES.forEach((mn,i)=>{
+    const isCurrent = i===currentMonth;
+    const div = document.createElement("div");
+    div.className="month-card";
+    if(isCurrent) div.style.borderColor="var(--gold)";
+    div.innerHTML=`
+      ${isCurrent?'<div class="now-badge">KINI</div>':""}
+      <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:12px;margin-bottom:7px;
+        color:${isCurrent?"var(--gold)":"var(--text)"}">${mn}</div>
+      <input type="text" inputmode="numeric" id="om-${i}"
+        style="padding:6px 9px;font-size:12px"
+        placeholder="0" oninput="onOmzetInput(${i},this.value)">
+      <div id="neto-${i}" style="font-size:10px;color:var(--green);margin-top:5px"></div>
+    `;
+    grid.appendChild(div);
+  });
+}
+
+function onOmzetInput(i, val){
+  monthlyOmzet[i] = parseNum(val);
+  const nppnPct = getNppnPct();
+  const neto = monthlyOmzet[i] * nppnPct/100;
+  document.getElementById("neto-"+i).textContent = neto>0?"Neto ≈ "+fmt(neto):"";
+  updateOmzetSummary();
+}
+
+function fillAll(){
+  const val = document.getElementById("fill-val").value;
+  const n = parseNum(val);
+  for(let i=0;i<12;i++){
+    monthlyOmzet[i] = n;
+    const el = document.getElementById("om-"+i);
+    if(el) el.value = val;
+    const neto = n * getNppnPct()/100;
+    document.getElementById("neto-"+i).textContent = neto>0?"Neto ≈ "+fmt(neto):"";
+  }
+  updateOmzetSummary();
+}
+
+function updateOmzetSummary(){
+  const filled = monthlyOmzet.filter(v=>v>0).length;
+  if(filled===0){ document.getElementById("omzet-summary").style.display="none"; return; }
+  const r = computeRolling();
+  const last = r.filter(x=>x.hasInput).at(-1);
+  if(!last){ document.getElementById("omzet-summary").style.display="none"; return; }
+  document.getElementById("omzet-summary").style.display="block";
+  document.getElementById("sum-omzet").textContent = fmt(last.cumOmzet);
+  document.getElementById("sum-kurang").textContent = fmt(last.projKurang);
+  document.getElementById("sum-tabung").textContent = fmt(last.tabungPerBulan);
+}
+
+// ─── CORE CALCULATION ────────────────────────────────────────
+function computeRolling(){
+  const nppnRate = getNppnPct()/100;
+  const ptkp = getPtkp();
+  const lain = getLain();
+  const kredit = getKredit();
+  let cumOmzet=0, inputted=0;
+  return Array.from({length:12},(_,i)=>{
+    const omzet = monthlyOmzet[i]||0;
+    cumOmzet += omzet;
+    const hasInput = !!document.getElementById("om-"+i)?.value || omzet>0;
+    if(hasInput) inputted++;
+    const cnt = inputted||1;
+    const avg = cumOmzet/cnt;
+    const projAnnual = avg*12;
+    const projNeto = projAnnual*nppnRate;
+    const projBruto = projNeto+lain;
+    const projPKP = Math.max(0,projBruto-ptkp);
+    const projPPh = calcPPh(projPKP);
+    const projKurang = Math.max(0,projPPh-kredit);
+    const sisaBulan = 12-i;
+    return {
+      month:i, omzet, neto:omzet*nppnRate, cumOmzet,
+      projAnnual, projNeto, projPKP, projPPh, projKurang,
+      sisaBulan, tabungPerBulan: projKurang/sisaBulan,
+      isFuture: i>currentMonth, isCurrent: i===currentMonth,
+      hasInput,
+    };
+  });
+}
+
+function computeAnnual(){
+  const nppnRate = getNppnPct()/100;
+  const ptkp = getPtkp();
+  const lain = getLain();
+  const kredit = getKredit();
+  const totalOmzet = monthlyOmzet.reduce((a,b)=>a+b,0);
+  const neto = totalOmzet*nppnRate;
+  const bruto = neto+lain;
+  const pkp = Math.max(0,bruto-ptkp);
+  const pph = calcPPh(pkp);
+  const kurang = Math.max(0,pph-kredit);
+  return {totalOmzet,neto,bruto,pkp,pph,kurang};
+}
+
+function calculate(){
+  calcResults = computeRolling();
+  renderProyeksi();
+  renderRingkasan();
+}
+
+// ─── RENDER PROYEKSI ─────────────────────────────────────────
+function renderProyeksi(){
+  const p = getProfesiData();
+  const pct = getNppnPct();
+  const wi = ["10 Ibukota Provinsi","Ibukota Prov. Lainnya","Daerah Lainnya"][+document.getElementById("sel-wilayah").value];
+
+  // banner
+  document.getElementById("proj-banner").innerHTML = `
+    <span style="color:var(--dim)">Tarif aktif:</span>
+    <strong style="color:var(--gold)">${pct}% NPPN</strong>
+    <span style="color:var(--dim)">·</span>
+    <span>KLU ${p.klu}</span>
+    <span style="color:var(--dim)">·</span>
+    <span style="color:var(--dim)">${wi}</span>
+    <span class="badge" style="margin-left:auto;
+      background:${p.verified?"rgba(46,204,113,.15)":"rgba(245,158,11,.15)"};
+      color:${p.verified?"var(--green)":"var(--amber)"}">
+      ${p.verified?"✓ Verified":"⚠ Estimasi"}
+    </span>
+  `;
+
+  // summary cards
+  const last = calcResults.filter(r=>r.hasInput).at(-1);
+  const cards = document.getElementById("proj-cards");
+  if(last){
+    cards.innerHTML = `
+      <div class="card" style="border-color:rgba(79,172,254,.25)">
+        <div class="label">Proyeksi Omzet Setahun</div>
+        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:22px;color:var(--blue)">${fmt(last.projAnnual)}</div>
+        <div style="font-size:11px;color:var(--dim);margin-top:4px">Berdasarkan rata-rata s.d. ${MONTH_NAMES[last.month]}</div>
+      </div>
+      <div class="card" style="border-color:rgba(252,92,125,.25)">
+        <div class="label">Proyeksi PPh Terutang</div>
+        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:22px;color:var(--red)">${fmt(last.projPPh)}</div>
+        <div style="font-size:11px;color:var(--dim);margin-top:4px">PKP: ${fmt(last.projPKP)}</div>
+      </div>
+      <div class="card" style="border-color:rgba(252,92,125,.5);background:rgba(252,92,125,.05)">
+        <div class="label">Est. Kurang Bayar Akhir Tahun</div>
+        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:26px;color:var(--red)">${fmt(last.projKurang)}</div>
+      </div>
+      <div class="card" style="border-color:rgba(240,180,41,.5);background:rgba(240,180,41,.05)">
+        <div class="label">Dana per Bulan — sisa ${last.sisaBulan} bulan</div>
+        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:26px;color:var(--gold)">${fmt(last.tabungPerBulan)}</div>
+      </div>
+    `;
+  } else {
+    cards.innerHTML = `<div style="font-size:12px;color:var(--dim);grid-column:1/-1">
+      Isi omzet di tab Omzet untuk melihat proyeksi.</div>`;
+  }
+
+  // table
+  const tbody = document.getElementById("proj-tbody");
+  tbody.innerHTML = calcResults.map(r=>{
+    const show = r.hasInput||!r.isFuture;
+    const urg = r.tabungPerBulan>5e6?"var(--red)":r.tabungPerBulan>1e6?"var(--gold)":"var(--green)";
+    return `<tr style="opacity:${r.isFuture&&!r.hasInput?.4:1};background:${r.isCurrent?"rgba(240,180,41,.04)":"transparent"}">
+      <td><span style="font-weight:${r.isCurrent?700:400};color:${r.isCurrent?"var(--gold)":"var(--text)"}">${MONTH_NAMES[r.month]}</span>
+        ${r.isCurrent?"<span style='font-size:9px;color:var(--gold);margin-left:4px'>◀</span>":""}
+        ${r.isFuture&&!r.isCurrent?"<span style='font-size:9px;color:var(--dim);margin-left:4px'>proj</span>":""}
+      </td>
+      <td style="color:${r.omzet>0?"var(--text)":"var(--dim)"}">${r.omzet>0?fmt(r.omzet):"–"}</td>
+      <td>${r.cumOmzet>0?fmt(r.cumOmzet):"–"}</td>
+      <td>${show?fmt(r.projPKP):"–"}</td>
+      <td>${show?fmt(r.projPPh):"–"}</td>
+      <td style="color:${r.projKurang>0?"var(--red)":"var(--green)"};font-weight:600">${show?fmt(r.projKurang):"–"}</td>
+      <td style="color:${urg};font-weight:700">${show?fmt(r.tabungPerBulan):"–"}</td>
+    </tr>`;
+  }).join("");
+}
+
+// ─── RENDER RINGKASAN ────────────────────────────────────────
+function renderRingkasan(){
+  const a = computeAnnual();
+  const p = getProfesiData();
+  const pct = getNppnPct();
+  const ptkp = getPtkp();
+  const ptkpLabel = document.getElementById("sel-ptkp").selectedOptions[0]?.text||"";
+  const last = calcResults.filter(r=>r.hasInput).at(-1);
+
+  const steps = [
+    {no:"1",label:"Peredaran Bruto (Omzet) Setahun",
+      val:a.totalOmzet,color:"var(--blue)",
+      note:`${monthlyOmzet.filter(v=>v>0).length} bulan diinput`},
+    {no:"2",label:`Penghasilan Neto (× ${pct}% NPPN)`,
+      val:a.neto,color:"var(--blue)",
+      note:`${fmt(a.totalOmzet)} × ${pct}% — KLU ${p.klu}`,
+      sub: p.verified
+        ? `✓ Tarif terverifikasi: ${p.sumber.split("—")[0].trim()}`
+        : `⚠ Tarif estimasi — verifikasi ke Lampiran I PER-17/PJ/2015`,
+      subColor: p.verified?"var(--green)":"var(--amber)"},
+    {no:"3",label:"Penghasilan Lain-lain",
+      val:getLain(),color:"var(--dim)",note:"Di luar omzet usaha/pekerjaan bebas"},
+    {no:"4",label:"Total Penghasilan Neto",
+      val:a.bruto,color:"var(--text)",note:"Neto usaha + Penghasilan lain",bold:true},
+    {no:"5",label:"PTKP",
+      val:-ptkp,color:"var(--green)",note:ptkpLabel.split("–")[0].trim(),isDeduct:true},
+    {no:"6",label:"Penghasilan Kena Pajak (PKP)",
+      val:a.pkp,color:"var(--gold)",note:"Dasar pengenaan tarif PPh Ps. 17",bold:true},
+    {no:"7",label:"PPh Terutang (Tarif Progresif Pasal 17 UU HPP)",
+      val:a.pph,color:"var(--red)",note:"5% – 35% progresif",bold:true},
+    {no:"8",label:"Kredit Pajak (PPh dipotong / angsuran PPh 25)",
+      val:-getKredit(),color:"var(--green)",
+      note:"PPh 21 dari RS/pemberi kerja, angsuran Ps. 25, dll",isDeduct:true},
+  ];
+
+  document.getElementById("alur-rows").innerHTML = steps.map(s=>`
+    <div class="step-row" style="font-weight:${s.bold?700:400}">
+      <div style="display:flex;gap:10px;flex:1">
+        <div class="step-no">${s.no}</div>
+        <div>
+          <div style="font-size:13px">${s.label}</div>
+          <div style="font-size:10px;color:var(--dim);margin-top:2px">${s.note}</div>
+          ${s.sub?`<div style="font-size:10px;color:${s.subColor};margin-top:2px">${s.sub}</div>`:""}
+        </div>
+      </div>
+      <div style="color:${s.color};font-size:13px;margin-left:14px;flex-shrink:0;text-align:right">
+        ${s.isDeduct?`(${fmt(Math.abs(s.val))})`:fmt(Math.abs(s.val))}
+      </div>
+    </div>
+  `).join("");
+
+  document.getElementById("hasil-akhir").innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;
+      padding:16px 18px;border-radius:10px;
+      background:${a.kurang>0?"rgba(252,92,125,.09)":"rgba(46,204,113,.09)"};
+      border:2px solid ${a.kurang>0?"var(--red)":"var(--green)"}">
+      <div>
+        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:13px">
+          ${a.kurang>0?"⚠ KURANG BAYAR — PPh Pasal 29":"✓ TIDAK ADA KURANG BAYAR"}
+        </div>
+        <div style="font-size:11px;color:var(--dim);margin-top:4px">Jatuh tempo: 31 Maret tahun berikutnya</div>
+      </div>
+      <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:28px;
+        color:${a.kurang>0?"var(--red)":"var(--green)"};flex-shrink:0">
+        ${fmt(a.kurang)}
+      </div>
+    </div>
+  `;
+
+  // rekomendasi
+  if(last&&last.projKurang>0){
+    const tips = [
+      `Sisihkan ${fmt(last.tabungPerBulan)}/bulan ke rekening terpisah "dana pajak" mulai sekarang.`,
+      `Anggap dana ini bukan milik Anda — ini titipan untuk DJP yang jatuh tempo 31 Maret.`,
+      `Jika omzet naik signifikan, perbarui di tab Omzet untuk re-estimasi yang lebih akurat.`,
+      `Pertimbangkan angsuran PPh 25 — mengurangi beban & menghindari sanksi bunga 2%/bulan atas PPh 29.`,
+      `Pastikan KLU terdaftar di Coretax DJP sesuai profesi Anda — tarif NPPN mengikuti KLU terdaftar.`,
+      `Kurang bayar proyeksi > Rp 50 juta? Segera konsultasikan ke AR KPP atau konsultan pajak.`,
+    ];
+    document.getElementById("rekomen-card").style.display="block";
+    document.getElementById("rekomen-rows").innerHTML = tips.map(t=>`
+      <div class="tip-row">
+        <span style="color:var(--gold);flex-shrink:0">→</span>
+        <span style="font-size:12px">${t}</span>
+      </div>
+    `).join("");
+  } else {
+    document.getElementById("rekomen-card").style.display="none";
+  }
+}
+
+// ─── PTKP DISPLAY SYNC ──────────────────────────────────────
+document.getElementById("sel-ptkp").addEventListener("change",function(){
+  document.getElementById("ptkp-display").textContent = fmt(parseFloat(this.value));
+});
+
+// ─── INIT ───────────────────────────────────────────────────
+buildMonthGrid();
+updateNppnDisplay();
+</script>
+</body>
+</html>
